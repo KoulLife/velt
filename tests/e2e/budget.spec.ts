@@ -51,11 +51,12 @@ test.describe("수입과 예산 설정 핵심 흐름", () => {
     await expect(page.getByRole("textbox", { name: "수입" })).toHaveValue("3,500,000");
     await expect(page.getByLabel("식비 예산")).toHaveValue("600,000");
 
-    // 홈 이동 후 생활비와 항목별 예산 표시 확인
+    // 홈 이동 후 더 쓸 수 있는 돈(항목별 예산 합계 140만), 항목별 예산, 아직 배정하지 않은 돈(20만) 표시 확인
     await page.getByRole("link", { name: "홈", exact: true }).click();
     await expect(page).toHaveURL("/");
-    await expect(page.getByText("1,600,000원", { exact: true })).toBeVisible();
-    await expect(page.getByText("600,000원", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "이번 달 현황", exact: true })).toBeVisible();
+    await expect(page.getByText("1,400,000원", { exact: true }).first()).toBeVisible();
+    await expect(page.getByText("600,000원 남음", { exact: true })).toBeVisible();
     await expect(page.getByText("200,000원", { exact: true }).first()).toBeVisible();
   });
 

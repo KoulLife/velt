@@ -12,7 +12,7 @@ test.describe("회원가입과 로그인 핵심 흐름", () => {
     await page.getByRole("button", { name: "가입하기" }).click();
 
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { name: "이번 달 예산", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "이번 달 현황", exact: true })).toBeVisible();
 
     await page.getByRole("link", { name: "설정", exact: true }).click();
     await expect(page).toHaveURL("/settings");
@@ -26,7 +26,7 @@ test.describe("회원가입과 로그인 핵심 흐름", () => {
     await page.getByRole("button", { name: "로그인" }).click();
 
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { name: "이번 달 예산", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "이번 달 현황", exact: true })).toBeVisible();
 
     await page.getByRole("link", { name: "설정", exact: true }).click();
     await expect(page).toHaveURL("/settings");
@@ -115,7 +115,7 @@ test.describe("회원가입과 로그인 핵심 흐름", () => {
     await page.keyboard.press("Enter");
 
     await expect(page).toHaveURL("/");
-    await expect(page.getByRole("heading", { name: "이번 달 예산", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "이번 달 현황", exact: true })).toBeVisible();
 
     await page.getByRole("link", { name: "설정", exact: true }).click();
     await expect(page).toHaveURL("/settings");
