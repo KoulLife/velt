@@ -128,6 +128,8 @@
 
 html {
   font-size: 16px;
+  /* 긴 화면에서만 스크롤바가 생겨 전체가 옆으로 밀리지 않게 자리를 항상 비워둡니다. */
+  scrollbar-gutter: stable;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
