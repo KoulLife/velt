@@ -28,6 +28,8 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?.env에 BETTER_AUTH_SECRET을 적어 주세요}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:?.env에 BETTER_AUTH_URL을 적어 주세요}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

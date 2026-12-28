@@ -10,12 +10,14 @@ RUN npm run build
 
 FROM base AS production-deps
 COPY package.json package-lock.json .npmrc ./
-RUN npm ci --omit=dev
+# better-auth가 선택 항목으로 적어 둔 개발 도구(drizzle-kit, vitest 등)까지 빼려면 optional도 제외해야 합니다.
+RUN npm ci --omit=dev --omit=optional
 
 FROM base
 ENV NODE_ENV=production
 COPY --from=production-deps /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
+COPY --from=build /app/src/server/db/migrations ./src/server/db/migrations
 COPY package.json ./
 USER node
 EXPOSE 3000

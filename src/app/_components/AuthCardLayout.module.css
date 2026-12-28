@@ -1,0 +1,77 @@
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-8) var(--space-4);
+}
+
+.container {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.brandRow {
+  display: flex;
+  justify-content: center;
+}
+
+.card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--card-radius);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-title1-size);
+  line-height: var(--text-title1-lh);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-lh);
+  color: var(--text-secondary);
+}
+
+.footer {
+  text-align: center;
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-lh);
+  color: var(--text-secondary);
+}
+
+.footer a {
+  font-weight: 600;
+  margin-left: var(--space-1);
+}
+
+@media (max-width: 480px) {
+  .page {
+    justify-content: flex-start;
+    padding: var(--space-8) var(--space-4);
+  }
+
+  .card {
+    padding: var(--space-5);
+  }
+}

@@ -1,0 +1,42 @@
+import Link from "next/link";
+import type { ReactNode } from "react";
+import { BrandMark } from "./BrandMark";
+import styles from "./AppShell.module.css";
+
+export interface AppShellProps {
+  activePath: "/" | "/settings";
+  children: ReactNode;
+}
+
+export function AppShell({ activePath, children }: AppShellProps) {
+  return (
+    <div className={styles.shell}>
+      <header className={styles.header}>
+        <div className={styles.headerInner}>
+          <Link href="/" className={styles.brandLink} aria-label="Velt 홈">
+            <BrandMark />
+          </Link>
+
+          <nav className={styles.nav} aria-label="주요 메뉴">
+            <Link
+              href="/"
+              className={`${styles.navLink} ${activePath === "/" ? styles.navLinkActive : ""}`}
+              aria-current={activePath === "/" ? "page" : undefined}
+            >
+              홈
+            </Link>
+            <Link
+              href="/settings"
+              className={`${styles.navLink} ${activePath === "/settings" ? styles.navLinkActive : ""}`}
+              aria-current={activePath === "/settings" ? "page" : undefined}
+            >
+              설정
+            </Link>
+          </nav>
+        </div>
+      </header>
+
+      <main className={styles.main}>{children}</main>
+    </div>
+  );
+}

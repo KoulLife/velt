@@ -19,6 +19,8 @@ jobs:
       # 검사가 끝나면 사라지는 임시 데이터베이스용 값입니다.
       POSTGRES_PASSWORD: ci-only
       POSTGRES_DB: velt
+      BETTER_AUTH_SECRET: ci-only-secret-key-at-least-32-chars-0123456789
+      BETTER_AUTH_URL: http://127.0.0.1:3000
     services:
       postgres:
         image: postgres:18.7-trixie
@@ -46,3 +48,4 @@ jobs:
       - run: npm run lint
       - run: npm run test
       - run: npm run build
+      - run: npm run test:e2e
