@@ -30,6 +30,16 @@
   border-color: var(--border-subtle);
 }
 
+.positive {
+  background-color: var(--positive-soft);
+  color: var(--positive);
+}
+
+.warning {
+  background-color: var(--warning-soft);
+  color: var(--warning);
+}
+
 .danger {
   background-color: var(--danger-soft);
   color: var(--danger);

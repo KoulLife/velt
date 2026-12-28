@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { getDatabase, type Database } from "@/server/db/client";
 import { user } from "@/server/db/schema";
+import { isTrustedOrigin, readJson } from "@/server/http";
 import {
   normalizeEmail,
   validateSignUp,
@@ -9,7 +10,6 @@ import {
   type Credentials,
 } from "@/shared/auth";
 import { getAuth, type Auth } from "./auth";
-import { readAuthConfig } from "./config";
 import { logAuthError } from "./log";
 import { beginLoginAttempt, cancelLoginAttempt } from "./login-lock";
 import { findSessionUser } from "./session";
@@ -39,14 +39,10 @@ export async function handleAuthRequest(request: Request, path: string): Promise
   if (!action) return new Response("Not Found", { status: 404 });
 
   try {
-    const { origin } = readAuthConfig(process.env);
     // 제한 횟수를 세기 전에 거절해, 다른 사이트가 횟수를 대신 써 버리지 못하게 합니다.
-    if (request.headers.get("origin") !== origin) {
-      console.error(`[auth] 다른 주소에서 온 요청을 거절했습니다. BETTER_AUTH_URL은 ${origin}입니다.`);
-      return fail("unavailable", 403);
-    }
+    if (!isTrustedOrigin(request, "auth")) return fail("unavailable", 403);
 
-    const body = await readJson(request);
+    const body = await readJson(request, BODY_MAX_BYTES);
     if (body === undefined) return fail("unavailable", 400);
 
     return await action({ auth: getAuth(), database: getDatabase(), headers: request.headers }, body);
@@ -169,22 +165,6 @@ function readCredentials(body: unknown): Credentials | null {
   if (!("email" in body) || typeof body.email !== "string") return null;
   if (!("password" in body) || typeof body.password !== "string") return null;
   return { email: body.email, password: body.password };
-}
-
-/** 너무 크거나 JSON이 아니면 `undefined`입니다. */
-async function readJson(request: Request): Promise<unknown> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of request.body ?? []) {
-    size += chunk.byteLength;
-    if (size > BODY_MAX_BYTES) return undefined;
-    chunks.push(chunk);
-  }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  } catch {
-    return undefined;
-  }
 }
 
 async function readErrorCode(response: Response): Promise<string | undefined> {
