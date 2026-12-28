@@ -1,15 +1,25 @@
-.header {
+.headerRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.headerText {
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  min-width: 0;
 }
 
-.greeting {
+.period {
   margin: 0;
   font-size: var(--text-body2-size);
   line-height: var(--text-body2-lh);
+  font-weight: 600;
   color: var(--text-secondary);
-  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
 }
 
 .title {
@@ -21,7 +31,48 @@
   color: var(--text-primary);
 }
 
-.card {
+.actionLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--btn-radius);
+  background-color: var(--accent);
+  color: var(--accent-on);
+  font-size: var(--text-body2-size);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.actionLink:hover {
+  background-color: var(--accent-hover);
+  text-decoration: none;
+}
+
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 36px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--btn-radius);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: var(--text-body2-size);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.secondaryLink:hover {
+  border-color: var(--border-strong);
+  text-decoration: none;
+}
+
+.emptyCard {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
   border-radius: var(--card-radius);
@@ -38,14 +89,14 @@
   width: 48px;
   height: 48px;
   border-radius: var(--radius-full);
-  background-color: var(--bg-subtle);
-  color: var(--text-secondary);
+  background-color: var(--accent-soft);
+  color: var(--accent-text);
   display: inline-flex;
   align-items: center;
   justify-content: center;
 }
 
-.cardTitle {
+.emptyTitle {
   margin: 0;
   font-size: var(--text-title2-size);
   line-height: var(--text-title2-lh);
@@ -53,7 +104,7 @@
   color: var(--text-primary);
 }
 
-.cardDesc {
+.emptyDesc {
   margin: 0;
   max-width: 360px;
   font-size: var(--text-body2-size);
@@ -61,23 +112,185 @@
   color: var(--text-secondary);
 }
 
-.settingsLink {
-  margin-top: var(--space-2);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 40px;
-  padding: var(--space-2) var(--space-4);
-  border-radius: var(--btn-radius);
-  background-color: var(--bg-subtle);
+.heroCard {
+  background-color: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  font-size: var(--text-body2-size);
-  font-weight: 600;
-  text-decoration: none;
+  border-radius: var(--card-radius);
+  padding: var(--space-6);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 
-.settingsLink:hover {
-  border-color: var(--border-strong);
-  text-decoration: none;
+.heroCardDanger {
+  border-color: var(--danger);
+}
+
+.heroLabel {
+  font-size: var(--text-body2-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.heroAmount {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-hero-size);
+  line-height: var(--text-hero-lh);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.heroAmountDanger {
+  color: var(--danger);
+}
+
+.flowGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.flowCell {
+  background-color: var(--bg-subtle);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.flowLabel {
+  font-size: var(--text-caption-size);
+  color: var(--text-tertiary);
+}
+
+.flowValue {
+  font-size: var(--text-body2-size);
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.listCard {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--card-radius);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.listHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.listTitle {
+  margin: 0;
+  font-size: var(--text-title3-size);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.catList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.catRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-3) 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.catRow:first-child {
+  padding-top: 0;
+}
+
+.catRow:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.catName {
+  font-size: var(--text-body1-size);
+  font-weight: 600;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.catAmount {
+  font-size: var(--text-body1-size);
+  font-weight: 700;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.unallocatedRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+  font-size: var(--text-body2-size);
+}
+
+.unallocatedLabel {
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.unallocatedValue {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.unallocatedDanger {
+  color: var(--danger);
+}
+
+@media (max-width: 520px) {
+  .heroCard,
+  .listCard {
+    padding: var(--space-5) var(--space-4);
+  }
+
+  .heroAmount {
+    font-size: var(--text-title1-size);
+  }
+
+  .flowGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .flowCell {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-1) var(--space-3);
+  }
 }

@@ -1,0 +1,424 @@
+.wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.monthBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--card-radius);
+  padding: var(--space-4) var(--space-5);
+  box-shadow: var(--shadow-card);
+}
+
+.monthNavBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--btn-radius);
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.monthNavBtn:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+.monthNavBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.monthCenter {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.monthTitle {
+  margin: 0;
+  font-size: var(--text-title1-size);
+  line-height: var(--text-title1-lh);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+}
+
+.periodText {
+  margin: 0;
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-lh);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: var(--space-5);
+  align-items: start;
+}
+
+.mainCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.sideCol {
+  position: sticky;
+  top: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--card-radius);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardHeader {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: var(--text-title3-size);
+  line-height: var(--text-title3-lh);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.cardTotal {
+  font-size: var(--text-body2-size);
+  font-weight: 700;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.helperText {
+  margin: 0;
+  font-size: var(--text-caption-size);
+  line-height: var(--text-caption-lh);
+  color: var(--text-tertiary);
+}
+
+.startDayRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.startDayLabel {
+  font-size: var(--text-body2-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.select {
+  min-height: 44px;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--btn-radius);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--text-title3-size);
+  font-weight: 600;
+  font-family: inherit;
+}
+
+.select:disabled {
+  background-color: var(--bg-subtle);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.lineList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.lineRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(170px, 220px) 44px;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.nameInput {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--btn-radius);
+  border: 1px solid var(--border-strong);
+  background-color: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: var(--text-title3-size);
+  line-height: var(--text-title3-lh);
+}
+
+.nameInput:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.nameInput:disabled {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+  cursor: not-allowed;
+}
+
+.deleteBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--btn-radius);
+  border: 1px solid transparent;
+  background-color: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.deleteBtn:hover:not(:disabled) {
+  background-color: var(--bg-subtle);
+  color: var(--text-primary);
+}
+
+.deleteBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.summaryCard {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--card-radius);
+  padding: var(--space-5);
+  box-shadow: var(--shadow-card);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.summaryCardDanger {
+  border-color: var(--danger);
+}
+
+.summaryLabel {
+  font-size: var(--text-body2-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.summaryAmount {
+  margin: 0;
+  font-size: var(--text-hero-size);
+  line-height: var(--text-hero-lh);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.summaryAmountDanger {
+  color: var(--danger);
+}
+
+.summarySub {
+  margin: 0;
+  font-size: var(--text-body2-size);
+  line-height: var(--text-body2-lh);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.sideRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.sideAmount {
+  font-size: var(--text-title1-size);
+  line-height: var(--text-title1-lh);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  overflow-wrap: anywhere;
+}
+
+.sideAmountDanger {
+  color: var(--danger);
+}
+
+.sideWarn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-caption-size);
+  font-weight: 600;
+  color: var(--danger);
+}
+
+.inlineLink {
+  font-weight: 700;
+  margin-left: var(--space-2);
+  color: inherit;
+  text-decoration: underline;
+}
+
+.mobileBarWrap {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .wrapper {
+    padding-bottom: 180px;
+  }
+
+  .layout {
+    grid-template-columns: 1fr;
+  }
+
+  .sideCol {
+    display: none;
+  }
+
+  .mobileBarWrap {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--border-subtle);
+    box-shadow: var(--shadow-float);
+  }
+
+  .mobileFeedback {
+    padding: var(--space-2) var(--space-4) 0;
+  }
+
+  .mobileBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .mobileBarInfo {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .mobileBarLabel {
+    font-size: var(--text-caption-size);
+    font-weight: 600;
+    color: var(--text-tertiary);
+  }
+
+  .mobileBarValue {
+    font-size: var(--text-title2-size);
+    line-height: 1.25;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+  }
+
+  .mobileBarValueDanger {
+    color: var(--danger);
+  }
+
+  .mobileBarBtn {
+    flex-shrink: 0;
+  }
+}
+
+@media (max-width: 520px) {
+  .monthBar {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .card,
+  .summaryCard {
+    padding: var(--space-4);
+  }
+
+  .summaryAmount {
+    font-size: var(--text-title1-size);
+  }
+
+  .lineRow {
+    grid-template-columns: minmax(0, 40fr) minmax(0, 60fr) 44px;
+    gap: 6px;
+  }
+
+  .lineRowStacked {
+    grid-template-columns: minmax(0, 1fr) 44px;
+    grid-template-areas:
+      "name del"
+      "amt amt";
+    padding-bottom: var(--space-3);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .lineRowStacked:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .lineRowStacked .lineName {
+    grid-area: name;
+  }
+
+  .lineRowStacked .lineDelete {
+    grid-area: del;
+  }
+
+  .lineRowStacked .lineAmount {
+    grid-area: amt;
+  }
+}
