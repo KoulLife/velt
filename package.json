@@ -13,11 +13,13 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
     "test": "vitest run",
+    "test:e2e": "node tests/e2e/run-e2e.mjs",
     "db:up": "docker compose up -d --wait db",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "better-auth": "1.7.32",
     "drizzle-orm": "0.45.4",
     "next": "16.5.3",
     "pg": "8.23.1",
@@ -25,6 +27,7 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@types/react": "19.3.4",
