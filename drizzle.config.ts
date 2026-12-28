@@ -7,6 +7,6 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 export default defineConfig({
   dialect: "postgresql",
   schema: "./src/server/db/schema.ts",
-  out: "./drizzle",
+  out: "./src/server/db/migrations",
   dbCredentials: { ...readDatabaseConfig(process.env), ssl: false },
 });
