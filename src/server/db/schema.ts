@@ -1,4 +1,19 @@
-import { bigint, boolean, index, integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  boolean,
+  check,
+  foreignKey,
+  index,
+  integer,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  unique,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
+import { MAX_AMOUNT } from "@/shared/budget";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -88,4 +103,97 @@ export const loginLock = pgTable(
     expiresAt: time("expires_at").notNull(),
   },
   (table) => [index("login_lock_expires_at_idx").on(table.expiresAt)],
+);
+
+/** 원 단위 정수 */
+const won = (name: string) => bigint(name, { mode: "number" }).notNull();
+const isAmount = (column: AnyPgColumn) => sql`${column} between 0 and ${sql.raw(String(MAX_AMOUNT))}`;
+
+/** 사용자가 저장한 한 달의 예산. 저장하지 않은 달은 행이 없습니다. */
+export const budgetMonth = pgTable(
+  "budget_month",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** 시작하는 달. 예: 2026-12 */
+    month: text("month").notNull(),
+    startDay: integer("start_day").notNull(),
+    income: won("income"),
+    saving: won("saving"),
+    createdAt: time("created_at").notNull().defaultNow(),
+    updatedAt: time("updated_at").notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.month] }),
+    check("budget_month_month_check", sql`${table.month} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
+    check("budget_month_start_day_check", sql`${table.startDay} between 1 and 31`),
+    check("budget_month_income_check", isAmount(table.income)),
+    check("budget_month_saving_check", isAmount(table.saving)),
+  ],
+);
+
+export const budgetFixedCost = pgTable(
+  "budget_fixed_cost",
+  {
+    userId: text("user_id").notNull(),
+    month: text("month").notNull(),
+    position: integer("position").notNull(),
+    name: text("name").notNull(),
+    amount: won("amount"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.month, table.position] }),
+    unique("budget_fixed_cost_name_unique").on(table.userId, table.month, table.name),
+    foreignKey({
+      name: "budget_fixed_cost_month_fk",
+      columns: [table.userId, table.month],
+      foreignColumns: [budgetMonth.userId, budgetMonth.month],
+    }).onDelete("cascade"),
+    check("budget_fixed_cost_amount_check", isAmount(table.amount)),
+  ],
+);
+
+/** 지출 항목. 어느 달에서도 쓰지 않게 돼도 지우지 않고, 같은 이름을 추가하면 다시 씁니다. */
+export const category = pgTable(
+  "category",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    createdAt: time("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    unique("category_user_id_name_unique").on(table.userId, table.name),
+    // 다른 표가 (사용자, 항목)을 함께 가리켜 남의 항목을 연결할 수 없게 합니다.
+    unique("category_user_id_id_unique").on(table.userId, table.id),
+  ],
+);
+
+export const budgetCategory = pgTable(
+  "budget_category",
+  {
+    userId: text("user_id").notNull(),
+    month: text("month").notNull(),
+    categoryId: text("category_id").notNull(),
+    position: integer("position").notNull(),
+    amount: won("amount"),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.month, table.categoryId] }),
+    index("budget_category_category_idx").on(table.userId, table.categoryId),
+    foreignKey({
+      name: "budget_category_month_fk",
+      columns: [table.userId, table.month],
+      foreignColumns: [budgetMonth.userId, budgetMonth.month],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "budget_category_category_fk",
+      columns: [table.userId, table.categoryId],
+      foreignColumns: [category.userId, category.id],
+    }).onDelete("cascade"),
+    check("budget_category_amount_check", isAmount(table.amount)),
+  ],
 );
