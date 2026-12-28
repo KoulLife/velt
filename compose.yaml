@@ -1,0 +1,38 @@
+name: velt
+
+services:
+  db:
+    image: postgres:18.7-trixie
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?.env에 POSTGRES_USER를 적어 주세요}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env에 POSTGRES_PASSWORD를 적어 주세요}
+      POSTGRES_DB: ${POSTGRES_DB:?.env에 POSTGRES_DB를 적어 주세요}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # PostgreSQL 18부터는 /var/lib/postgresql/data가 아니라 이 경로입니다.
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      # 처음 만들 때 잠깐 뜨는 임시 서버를 준비된 것으로 보지 않도록 -h를 씁니다.
+      test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: .
+    image: velt-web:local
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
