@@ -3,6 +3,7 @@ import {
   bigint,
   boolean,
   check,
+  date,
   foreignKey,
   index,
   integer,
@@ -11,9 +12,11 @@ import {
   text,
   timestamp,
   unique,
+  uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
 import { MAX_AMOUNT } from "@/shared/budget";
+import { MAX_MEMO_LENGTH, MIN_EXPENSE_DATE } from "@/shared/expense";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -196,4 +199,48 @@ export const budgetCategory = pgTable(
     }).onDelete("cascade"),
     check("budget_category_amount_check", isAmount(table.amount)),
   ],
+);
+
+/** 지출. 달은 저장하지 않고, 조회할 때 기간에 맞는 날짜를 찾습니다. */
+export const expense = pgTable(
+  "expense",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** 화면이 만든 값입니다. 다른 사용자와 겹쳐도 서로 영향이 없도록 사용자와 함께 구분합니다. */
+    id: uuid("id").notNull(),
+    categoryId: text("category_id").notNull(),
+    amount: won("amount"),
+    /** 시간대에 따라 하루 밀리지 않도록 Date가 아닌 문자열로 다룹니다. */
+    spentOn: date("spent_on", { mode: "string" }).notNull(),
+    memo: text("memo").notNull(),
+    createdAt: time("created_at").notNull().default(sql`clock_timestamp()`),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
+    index("expense_user_id_spent_on_idx").on(table.userId, table.spentOn, table.createdAt),
+    // 지출이 있는 항목은 지울 수 없습니다. 계정을 지울 때는 지출이 먼저 지워집니다.
+    foreignKey({
+      name: "expense_category_fk",
+      columns: [table.userId, table.categoryId],
+      foreignColumns: [category.userId, category.id],
+    }),
+    check("expense_amount_check", sql`${table.amount} between 1 and ${sql.raw(String(MAX_AMOUNT))}`),
+    check("expense_spent_on_check", sql`${table.spentOn} >= ${sql.raw(`'${MIN_EXPENSE_DATE}'`)}`),
+    check("expense_memo_check", sql`char_length(${table.memo}) <= ${sql.raw(String(MAX_MEMO_LENGTH))}`),
+  ],
+);
+
+/** 지운 지출의 `id`. 늦게 도착한 저장 요청이 지운 지출을 되살리지 않게 합니다. */
+export const deletedExpense = pgTable(
+  "deleted_expense",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull(),
+    deletedAt: time("deleted_at").notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.id] })],
 );
