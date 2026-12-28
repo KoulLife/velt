@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, eq, sql } from "drizzle-orm";
-import type { Database } from "@/server/db/client";
+import type { Database, Transaction } from "@/server/db/client";
 import { budgetCategory, budgetFixedCost, budgetMonth, category, user } from "@/server/db/schema";
 import { logError } from "@/server/log";
 import type {
@@ -22,10 +22,8 @@ import {
   type SavedMonth,
 } from "./period";
 
-type Transaction = Parameters<Parameters<Database["db"]["transaction"]>[0]>[0];
-
 const DEFAULT_FIXED_COSTS = ["주거", "통신", "보험", "구독", "교통", "대출 상환"];
-const DEFAULT_CATEGORIES = ["식비", "자기관리", "생활", "여가", "기타"];
+export const DEFAULT_CATEGORIES = ["식비", "자기관리", "생활", "여가", "기타"];
 
 /** `month`가 없거나 잘못됐으면 이번 달을 돌려줍니다. */
 export async function loadBudgetView(
@@ -34,9 +32,10 @@ export async function loadBudgetView(
   month?: string,
   now: Date = new Date(),
 ): Promise<BudgetView> {
+  const requested = month !== undefined && isBudgetMonth(month) ? month : undefined;
   try {
     // 읽는 도중 다른 저장이 끝나도 앞뒤가 섞이지 않게 한 시점의 내용만 읽습니다.
-    return await db.transaction((tx) => readView(tx, userId, month, now), {
+    return await db.transaction((tx) => readBudgetView(tx, userId, requested, now), {
       isolationLevel: "repeatable read",
       accessMode: "read only",
     });
@@ -60,13 +59,7 @@ export async function saveBudgetMonth(
   if (invalid) return { ok: false, code: invalid };
 
   return db.transaction(async (tx): Promise<SaveBudgetResult> => {
-    // 같은 사용자의 저장은 한 번에 하나씩 처리합니다.
-    const [owner] = await tx
-      .select({ id: user.id })
-      .from(user)
-      .where(eq(user.id, userId))
-      .for("no key update");
-    if (!owner) return { ok: false, code: "unauthorized" };
+    if (!(await lockUser(tx, userId))) return { ok: false, code: "unauthorized" };
 
     const currentMonth = currentMonthOf(await readSavedMonths(tx, userId), now);
     if (!isEditable(month, currentMonth)) return { ok: false, code: "not_editable" };
@@ -113,8 +106,18 @@ export async function saveBudgetMonth(
       );
     }
 
-    return { ok: true, view: await readView(tx, userId, month, now) };
+    return { ok: true, view: await readBudgetView(tx, userId, month, now) };
   });
+}
+
+/** 같은 사용자의 저장을 한 번에 하나씩 처리하게 합니다. 없는 사용자면 `false`입니다. */
+export async function lockUser(tx: Transaction, userId: string): Promise<boolean> {
+  const rows = await tx
+    .select({ id: user.id })
+    .from(user)
+    .where(eq(user.id, userId))
+    .for("no key update");
+  return rows.length > 0;
 }
 
 /**
@@ -165,15 +168,16 @@ async function saveCategories(
   return ids;
 }
 
-async function readView(
+/** `requested`가 없으면 이번 달입니다. 달의 형식은 부르는 쪽에서 확인합니다. */
+export async function readBudgetView(
   tx: Transaction,
   userId: string,
-  requested: string | undefined,
+  requested: BudgetMonth | undefined,
   now: Date,
 ): Promise<BudgetView> {
   const saved = await readSavedMonths(tx, userId);
   const currentMonth = currentMonthOf(saved, now);
-  const month = requested !== undefined && isBudgetMonth(requested) ? requested : currentMonth;
+  const month = requested ?? currentMonth;
   const isSaved = saved.some((item) => item.month === month);
   const editable = isEditable(month, currentMonth);
   // 처음 저장하면서 시작일을 바꾸면 이번 달이 저장한 달보다 앞으로 갈 수 있습니다.
@@ -238,7 +242,7 @@ async function readDefaults(tx: Transaction, userId: string): Promise<Contents> 
   };
 }
 
-function readSavedMonths(tx: Transaction, userId: string): Promise<SavedMonth[]> {
+export function readSavedMonths(tx: Transaction, userId: string): Promise<SavedMonth[]> {
   return tx
     .select({ month: budgetMonth.month, startDay: budgetMonth.startDay })
     .from(budgetMonth)

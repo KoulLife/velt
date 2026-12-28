@@ -16,6 +16,7 @@ export function createDatabase(config: DatabaseConfig) {
 }
 
 export type Database = ReturnType<typeof createDatabase>;
+export type Transaction = Parameters<Parameters<Database["db"]["transaction"]>[0]>[0];
 
 // 개발 중 코드가 다시 로드돼도 연결 풀이 늘어나지 않도록 하나만 둡니다.
 const store = globalThis as typeof globalThis & { veltDatabase?: Database };
