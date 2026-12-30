@@ -29,6 +29,13 @@
       "when": 1798613840203,
       "tag": "0003_assets",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798616992041,
+      "tag": "0004_mcp",
+      "breakpoints": true
     }
   ]
 }

@@ -1,7 +1,7 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import { seoulToday } from "@/server/budget/period";
 import { lockUser } from "@/server/budget/store";
-import type { Database } from "@/server/db/client";
+import type { Database, Transaction } from "@/server/db/client";
 import { category, deletedExpense, expense } from "@/server/db/schema";
 import { readSnapshot } from "@/server/db/snapshot";
 import type { ExpenseErrorCode, ExpenseInput } from "@/shared/expense";
@@ -78,6 +78,19 @@ export async function importExpenses(
   const invalid = findInvalid(items, now);
   if (invalid) return { ok: false, code: invalid };
 
+  return db.transaction(async (tx) =>
+    (await lockUser(tx, userId))
+      ? insertExpenses(tx, userId, items)
+      : { ok: false, code: "unauthorized" },
+  );
+}
+
+/** 값을 확인하고 사용자를 잠근 뒤에 부릅니다. 저장하지 못하면 아무것도 바꾸지 않습니다. */
+export async function insertExpenses(
+  tx: Transaction,
+  userId: string,
+  items: ImportItem[],
+): Promise<ImportSaveResult> {
   /** 요청 안에 같은 `id`가 또 있으면 다시 보낸 것으로 보고 처음 것만 남깁니다. */
   const byId = new Map<string, ImportItem>();
   for (const item of items) {
@@ -86,37 +99,33 @@ export async function importExpenses(
   }
   if (byId.size === 0) return { ok: true, saved: 0 };
 
-  return db.transaction(async (tx): Promise<ImportSaveResult> => {
-    if (!(await lockUser(tx, userId))) return { ok: false, code: "unauthorized" };
+  const ids = [...byId.keys()];
+  for (const table of [expense, deletedExpense]) {
+    const handled = await tx
+      .select({ id: table.id })
+      .from(table)
+      .where(and(eq(table.userId, userId), inArray(table.id, ids)));
+    for (const { id } of handled) byId.delete(id);
+  }
+  if (byId.size === 0) return { ok: true, saved: 0 };
 
-    const ids = [...byId.keys()];
-    for (const table of [expense, deletedExpense]) {
-      const handled = await tx
-        .select({ id: table.id })
-        .from(table)
-        .where(and(eq(table.userId, userId), inArray(table.id, ids)));
-      for (const { id } of handled) byId.delete(id);
-    }
-    if (byId.size === 0) return { ok: true, saved: 0 };
+  const added = [...byId];
+  const categoryIds = await resolveCategories(
+    tx,
+    userId,
+    added.map(([, item]) => item.category),
+  );
+  if (!categoryIds) return { ok: false, code: "invalid_input" };
 
-    const added = [...byId];
-    const categoryIds = await resolveCategories(
-      tx,
+  await tx.insert(expense).values(
+    added.map(([id, item], index) => ({
       userId,
-      added.map(([, item]) => item.category),
-    );
-    if (!categoryIds) return { ok: false, code: "invalid_input" };
-
-    await tx.insert(expense).values(
-      added.map(([id, item], index) => ({
-        userId,
-        id,
-        categoryId: categoryIds[index]!,
-        ...columns(item),
-      })),
-    );
-    return { ok: true, saved: added.length };
-  });
+      id,
+      categoryId: categoryIds[index]!,
+      ...columns(item),
+    })),
+  );
+  return { ok: true, saved: added.length };
 }
 
 function findInvalid(inputs: ExpenseInput[], now: Date): ExpenseErrorCode | null {

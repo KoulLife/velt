@@ -8,17 +8,24 @@ export function isTrustedOrigin(request: Request, scope: string): boolean {
   return false;
 }
 
-/** 너무 크거나 JSON이 아니면 `undefined`입니다. */
-export async function readJson(request: Request, maxBytes: number): Promise<unknown> {
+/** 너무 크면 끝까지 읽지 않고 `null`입니다. */
+export async function readBody(request: Request, maxBytes: number): Promise<string | null> {
   const chunks: Uint8Array[] = [];
   let size = 0;
   for await (const chunk of request.body ?? []) {
     size += chunk.byteLength;
-    if (size > maxBytes) return undefined;
+    if (size > maxBytes) return null;
     chunks.push(chunk);
   }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+/** 너무 크거나 JSON이 아니면 `undefined`입니다. */
+export async function readJson(request: Request, maxBytes: number): Promise<unknown> {
+  const body = await readBody(request, maxBytes);
+  if (body === null) return undefined;
   try {
-    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    return JSON.parse(body);
   } catch {
     return undefined;
   }

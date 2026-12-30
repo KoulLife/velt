@@ -448,7 +448,7 @@ function isCancelled(cell: string, columnName: string): boolean {
 }
 
 /** 저장할 수 없는 제어 문자와 줄바꿈을 공백 하나로 바꿉니다. */
-const cleanMemo = (cell: string) => normalizeMemo(cell.replace(/[\s\p{Cc}\p{Cs}]+/gu, " "));
+export const cleanMemo = (cell: string) => normalizeMemo(cell.replace(/[\s\p{Cc}\p{Cs}]+/gu, " "));
 
 function shorten(memo: string): { text: string; shortened: boolean } {
   if (memo.length <= MAX_MEMO_LENGTH) return { text: memo, shortened: false };

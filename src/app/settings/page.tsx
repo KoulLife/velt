@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/app/_auth/session";
 import { AppShell } from "@/app/_components/AppShell";
+import { loadMcpSettings } from "@/app/_mcp/data";
+import { McpConnectionsSection } from "./McpConnectionsSection";
 import { SignOutButton } from "./SignOutButton";
 import styles from "./page.module.css";
 
@@ -10,6 +12,7 @@ export const metadata: Metadata = {
 
 export default async function SettingsPage() {
   const user = await requireUser();
+  const mcp = await loadMcpSettings();
 
   return (
     <AppShell activePath="/settings">
@@ -29,6 +32,8 @@ export default async function SettingsPage() {
 
         <SignOutButton />
       </section>
+
+      <McpConnectionsSection initialKeys={mcp.keys} mcpUrl={mcp.url} />
     </AppShell>
   );
 }
