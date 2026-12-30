@@ -3,7 +3,7 @@ import { currentMonthOf, periodOf, seoulToday, type SavedMonth } from "@/server/
 import { readBudgetView, readSavedMonths } from "@/server/budget/store";
 import type { Database, Transaction } from "@/server/db/client";
 import { category, expense } from "@/server/db/schema";
-import { logError } from "@/server/log";
+import { readSnapshot } from "@/server/db/snapshot";
 import type { BudgetMonth, BudgetView } from "@/shared/budget";
 import { summarize } from "@/shared/budget-calc";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@/shared/expense";
 import { countDays, samePointDate, summarizeTrend, summarizeUsage } from "@/shared/expense-calc";
 
+const SCOPE = { scope: "expense", message: "지출을 불러올 수 없습니다." };
 const RECENT_COUNT = 5;
 
 type Period = MonthInfo["period"];
@@ -25,7 +26,7 @@ export function loadHomeView(
   userId: string,
   now: Date = new Date(),
 ): Promise<HomeView> {
-  return readOnly(database, async (tx) => {
+  return readSnapshot(database, SCOPE, async (tx) => {
     const budget = await readBudgetView(tx, userId, undefined, now);
     const today = seoulToday(now);
     const { start, end } = budget.period;
@@ -63,7 +64,7 @@ export function loadExpensesView(
   query: { month?: string; categoryId?: string } = {},
   now: Date = new Date(),
 ): Promise<ExpensesView> {
-  return readOnly(database, async (tx) => {
+  return readSnapshot(database, SCOPE, async (tx) => {
     const month = selectMonth(await readSavedMonths(tx, userId), query.month, now);
     const budget = await readBudgetView(tx, userId, month, now);
     const isCurrent = budget.month === budget.currentMonth;
@@ -80,17 +81,6 @@ export function loadExpensesView(
       categoryOptions: categoryOptions(current),
     };
   });
-}
-
-/** 한 화면의 숫자들이 서로 맞도록 모두 한 시점의 내용에서 읽습니다. */
-async function readOnly<T>({ db }: Database, read: (tx: Transaction) => Promise<T>): Promise<T> {
-  try {
-    return await db.transaction(read, { isolationLevel: "repeatable read", accessMode: "read only" });
-  } catch (error) {
-    // 원래 오류를 그대로 던지면 Next.js가 질의 값까지 로그에 남깁니다.
-    logError("expense", "조회 실패", error);
-    throw new Error("지출을 불러올 수 없습니다.");
-  }
 }
 
 /** 지출을 적을 수 있는 가장 이른 날이 든 달부터 이번 달까지만 고를 수 있습니다. */

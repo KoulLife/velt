@@ -44,7 +44,7 @@ export function validateBudget(input: BudgetInput): "invalid_input" | "duplicate
 const isAmount = (value: number) => Number.isInteger(value) && value >= 0 && value <= MAX_AMOUNT;
 
 /** 제어 문자나 깨진 글자가 있거나, 눈에 보이는 글자가 하나도 없는 이름은 받지 않습니다. */
-const isName = (name: string) =>
-  [...name].length <= MAX_NAME_LENGTH && !/[\p{Cc}\p{Cs}]/u.test(name) && /[^\p{C}\p{Z}]/u.test(name);
+export const isName = (name: string, maxLength = MAX_NAME_LENGTH) =>
+  [...name].length <= maxLength && !/[\p{Cc}\p{Cs}]/u.test(name) && /[^\p{C}\p{Z}]/u.test(name);
 
 const hasDuplicate = (values: string[]) => new Set(values).size !== values.length;
