@@ -7,6 +7,7 @@ import {
   foreignKey,
   index,
   integer,
+  jsonb,
   pgTable,
   primaryKey,
   text,
@@ -18,6 +19,7 @@ import {
 import { ASSET_TYPES, hasPrincipal, MAX_ASSET_NAME_LENGTH } from "@/shared/asset";
 import { MAX_AMOUNT } from "@/shared/budget";
 import { MAX_MEMO_LENGTH, MIN_EXPENSE_DATE } from "@/shared/expense";
+import { MAX_MCP_KEY_NAME_LENGTH, MCP_PERMISSIONS } from "@/shared/mcp-key";
 
 const time = (name: string) => timestamp(name, { withTimezone: true });
 
@@ -313,4 +315,50 @@ export const deletedAsset = pgTable(
     deletedAt: time("deleted_at").notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.userId, table.id] })],
+);
+
+/** AI 앱을 연결하는 키. 키 값은 저장하지 않고 SHA-256 값만 저장합니다. */
+export const mcpKey = pgTable(
+  "mcp_key",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    permission: text("permission", { enum: MCP_PERMISSIONS }).notNull(),
+    keyHash: text("key_hash").notNull(),
+    createdAt: time("created_at").notNull(),
+    expiresAt: time("expires_at").notNull(),
+    lastUsedOn: date("last_used_on", { mode: "string" }),
+    /** 1분 요청 횟수 */
+    windowStartedAt: time("window_started_at").notNull(),
+    windowCount: integer("window_count").notNull().default(0),
+  },
+  (table) => [
+    unique("mcp_key_key_hash_unique").on(table.keyHash),
+    index("mcp_key_user_id_idx").on(table.userId),
+    check("mcp_key_permission_check", sql`${table.permission} in (${quoted([...MCP_PERMISSIONS])})`),
+    check(
+      "mcp_key_name_check",
+      sql`char_length(${table.name}) between 1 and ${sql.raw(String(MAX_MCP_KEY_NAME_LENGTH))}`,
+    ),
+    check("mcp_key_key_hash_check", sql`${table.keyHash} ~ '^[0-9a-f]{64}$'`),
+  ],
+);
+
+/** AI가 읽은 내용을 사용자가 확인할 때까지 잠시 두는 곳. 만료되면 지웁니다. */
+export const mcpPrepared = pgTable(
+  "mcp_prepared",
+  {
+    id: uuid("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    content: jsonb("content").notNull(),
+    createdAt: time("created_at").notNull().default(sql`clock_timestamp()`),
+    expiresAt: time("expires_at").notNull(),
+    savedAt: time("saved_at"),
+  },
+  (table) => [index("mcp_prepared_user_id_idx").on(table.userId, table.createdAt)],
 );

@@ -5,9 +5,11 @@ import type { Database, Transaction } from "@/server/db/client";
 import { asset, assetRecord, deletedAsset } from "@/server/db/schema";
 import { UUID } from "@/server/expense/store";
 import {
+  hasPrincipal,
   MAX_ASSETS,
   type AssetErrorCode,
   type AssetInput,
+  type AssetRecord,
   type AssetRecordInput,
   type AssetResult,
 } from "@/shared/asset";
@@ -29,45 +31,42 @@ export async function createAsset(
   const invalid = validateAsset(input, seoulToday(now));
   if (invalid) return fail(invalid);
 
-  return write(database, userId, async (tx) => {
-    const name = normalizeName(input.name);
-    const { type, record } = input;
+  return write(database, userId, (tx) => insertAsset(tx, userId, id, input));
+}
 
-    // 응답이 끊겨 다시 보낸 요청인지 먼저 확인해야 이름 중복으로 잘못 알리지 않습니다.
-    const [deleted] = await tx
-      .select({ id: deletedAsset.id })
-      .from(deletedAsset)
-      .where(and(eq(deletedAsset.userId, userId), eq(deletedAsset.id, id)));
-    if (deleted) return fail("already_saved");
+/** 값을 확인하고 사용자를 잠근 뒤에 부릅니다. 저장하지 못하면 아무것도 바꾸지 않습니다. */
+export async function insertAsset(
+  tx: Transaction,
+  userId: string,
+  id: string,
+  input: AssetInput,
+): Promise<AssetResult> {
+  const name = normalizeName(input.name);
+  const { type, record } = input;
 
-    const existing = await findAsset(tx, userId, id);
-    if (existing) {
-      const [saved] = await tx
-        .select({ value: assetRecord.value, principal: assetRecord.principal })
-        .from(assetRecord)
-        .where(isRecordOf(userId, id, record.date));
-      const same =
-        existing.name === name &&
-        existing.type === type &&
-        saved?.value === record.value &&
-        saved.principal === record.principal;
-      return same ? done : fail("already_saved");
-    }
+  // 응답이 끊겨 다시 보낸 요청인지 먼저 확인해야 이름 중복으로 잘못 알리지 않습니다.
+  const [deleted] = await tx
+    .select({ id: deletedAsset.id })
+    .from(deletedAsset)
+    .where(and(eq(deletedAsset.userId, userId), eq(deletedAsset.id, id)));
+  if (deleted) return fail("already_saved");
 
-    if (await isNameTaken(tx, userId, id, name)) return fail("name_taken");
-    if ((await tx.$count(asset, eq(asset.userId, userId))) >= MAX_ASSETS) return fail("too_many");
+  const existing = await findAsset(tx, userId, id);
+  if (existing) {
+    const saved = await findRecord(tx, userId, id, record.date);
+    const same =
+      existing.name === name &&
+      existing.type === type &&
+      saved?.value === record.value &&
+      saved.principal === record.principal;
+    return same ? done : fail("already_saved");
+  }
 
-    await tx.insert(asset).values({ userId, id, name, type });
-    await tx.insert(assetRecord).values({
-      userId,
-      assetId: id,
-      assetType: type,
-      recordedOn: record.date,
-      value: record.value,
-      principal: record.principal,
-    });
-    return done;
-  });
+  if (await isNameTaken(tx, userId, id, name)) return fail("name_taken");
+  if ((await tx.$count(asset, eq(asset.userId, userId))) >= MAX_ASSETS) return fail("too_many");
+
+  await tx.insert(asset).values({ userId, id, name, type });
+  return upsertRecord(tx, userId, id, record);
 }
 
 export async function renameAsset(
@@ -112,27 +111,33 @@ export async function saveRecord(
   { value, principal }: AssetRecordInput,
   now: Date = new Date(),
 ): Promise<AssetResult> {
-  const today = seoulToday(now);
   const record = { date, value, principal };
-  const invalid = validateRecord(record, today);
+  const invalid = validateRecord(record, seoulToday(now));
   if (invalid) return fail(invalid);
   if (!UUID.test(id)) return fail("not_found");
 
-  return write(database, userId, async (tx) => {
-    const found = await findAsset(tx, userId, id);
-    if (!found) return fail("not_found");
-    const wrongType = validateRecord(record, today, found.type);
-    if (wrongType) return fail(wrongType);
+  return write(database, userId, (tx) => upsertRecord(tx, userId, id, record));
+}
 
-    await tx
-      .insert(assetRecord)
-      .values({ userId, assetId: id, assetType: found.type, recordedOn: date, value, principal })
-      .onConflictDoUpdate({
-        target: [assetRecord.userId, assetRecord.assetId, assetRecord.recordedOn],
-        set: { value, principal },
-      });
-    return done;
-  });
+/** 값을 확인하고 사용자를 잠근 뒤에 부릅니다. 저장하지 못하면 아무것도 바꾸지 않습니다. */
+export async function upsertRecord(
+  tx: Transaction,
+  userId: string,
+  id: string,
+  { date, value, principal }: AssetRecord,
+): Promise<AssetResult> {
+  const found = await findAsset(tx, userId, id);
+  if (!found) return fail("not_found");
+  if (principal !== null && !hasPrincipal(found.type)) return fail("invalid_input");
+
+  await tx
+    .insert(assetRecord)
+    .values({ userId, assetId: id, assetType: found.type, recordedOn: date, value, principal })
+    .onConflictDoUpdate({
+      target: [assetRecord.userId, assetRecord.assetId, assetRecord.recordedOn],
+      set: { value, principal },
+    });
+  return done;
 }
 
 export async function deleteRecord(
@@ -167,11 +172,19 @@ function write(
   );
 }
 
-async function findAsset(tx: Transaction, userId: string, id: string) {
+export async function findAsset(tx: Transaction, userId: string, id: string) {
   const [found] = await tx
     .select({ name: asset.name, type: asset.type })
     .from(asset)
     .where(isAsset(userId, id));
+  return found;
+}
+
+export async function findRecord(tx: Transaction, userId: string, id: string, date: string) {
+  const [found] = await tx
+    .select({ value: assetRecord.value, principal: assetRecord.principal })
+    .from(assetRecord)
+    .where(isRecordOf(userId, id, date));
   return found;
 }
 
