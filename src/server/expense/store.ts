@@ -8,7 +8,7 @@ import { normalizeName } from "@/shared/budget-calc";
 import type { ExpenseCategoryRef, ExpenseInput, ExpenseResult } from "@/shared/expense";
 import { normalizeMemo, validateExpense } from "@/shared/expense-calc";
 
-const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 /** 같은 `id`를 이미 처리했으면, 그 뒤에 고쳤거나 지웠더라도 그대로 두고 성공을 돌려줍니다. */
 export async function createExpense(

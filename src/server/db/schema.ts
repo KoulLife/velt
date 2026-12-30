@@ -15,6 +15,7 @@ import {
   uuid,
   type AnyPgColumn,
 } from "drizzle-orm/pg-core";
+import { ASSET_TYPES, hasPrincipal, MAX_ASSET_NAME_LENGTH } from "@/shared/asset";
 import { MAX_AMOUNT } from "@/shared/budget";
 import { MAX_MEMO_LENGTH, MIN_EXPENSE_DATE } from "@/shared/expense";
 
@@ -235,6 +236,75 @@ export const expense = pgTable(
 /** 지운 지출의 `id`. 늦게 도착한 저장 요청이 지운 지출을 되살리지 않게 합니다. */
 export const deletedExpense = pgTable(
   "deleted_expense",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    id: uuid("id").notNull(),
+    deletedAt: time("deleted_at").notNull().defaultNow(),
+  },
+  (table) => [primaryKey({ columns: [table.userId, table.id] })],
+);
+
+const quoted = (values: string[]) => sql.raw(values.map((value) => `'${value}'`).join(", "));
+
+export const asset = pgTable(
+  "asset",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** 화면이 만든 값입니다. 다른 사용자와 겹쳐도 서로 영향이 없도록 사용자와 함께 구분합니다. */
+    id: uuid("id").notNull(),
+    name: text("name").notNull(),
+    type: text("type", { enum: ASSET_TYPES }).notNull(),
+    createdAt: time("created_at").notNull().defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.id] }),
+    unique("asset_user_id_name_unique").on(table.userId, table.name),
+    // 기록이 자산의 종류까지 함께 가리켜, 현금과 빚에 원금을 적을 수 없게 합니다.
+    unique("asset_user_id_id_type_unique").on(table.userId, table.id, table.type),
+    check("asset_type_check", sql`${table.type} in (${quoted([...ASSET_TYPES])})`),
+    check(
+      "asset_name_check",
+      sql`char_length(${table.name}) between 1 and ${sql.raw(String(MAX_ASSET_NAME_LENGTH))}`,
+    ),
+  ],
+);
+
+/** 자산의 날짜별 기록. 어느 날의 금액은 그날까지의 마지막 기록입니다. */
+export const assetRecord = pgTable(
+  "asset_record",
+  {
+    userId: text("user_id").notNull(),
+    assetId: uuid("asset_id").notNull(),
+    assetType: text("asset_type", { enum: ASSET_TYPES }).notNull(),
+    recordedOn: date("recorded_on", { mode: "string" }).notNull(),
+    value: won("value"),
+    /** 지금까지 넣은 돈. 적지 않았거나 현금과 빚이면 비어 있습니다. */
+    principal: bigint("principal", { mode: "number" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.assetId, table.recordedOn] }),
+    foreignKey({
+      name: "asset_record_asset_fk",
+      columns: [table.userId, table.assetId, table.assetType],
+      foreignColumns: [asset.userId, asset.id, asset.type],
+    }).onDelete("cascade"),
+    check("asset_record_value_check", isAmount(table.value)),
+    check("asset_record_principal_check", isAmount(table.principal)),
+    check(
+      "asset_record_principal_type_check",
+      sql`${table.principal} is null or ${table.assetType} in (${quoted(ASSET_TYPES.filter(hasPrincipal))})`,
+    ),
+    check("asset_record_recorded_on_check", sql`${table.recordedOn} >= ${sql.raw(`'${MIN_EXPENSE_DATE}'`)}`),
+  ],
+);
+
+/** 지운 자산의 `id`. 늦게 도착한 저장 요청이 지운 자산을 되살리지 않게 합니다. */
+export const deletedAsset = pgTable(
+  "deleted_asset",
   {
     userId: text("user_id")
       .notNull()

@@ -40,7 +40,7 @@ export function validateExpense(
 }
 
 /** `2026-02-30`처럼 달력에 없는 날짜를 걸러냅니다. */
-function isRealDate(date: string): boolean {
+export function isRealDate(date: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
   const time = Date.parse(`${date}T00:00:00Z`);
   return !Number.isNaN(time) && new Date(time).toISOString().startsWith(date);
@@ -152,6 +152,6 @@ function compareCategories(current: CategoryAmount[], previous: CategoryAmount[]
     .slice(0, MAX_CATEGORY_CHANGES);
 }
 
-function assertSafe(total: number): void {
+export function assertSafe(total: number): void {
   if (!Number.isSafeInteger(total)) throw new RangeError("합계가 계산할 수 있는 범위를 넘었습니다.");
 }
