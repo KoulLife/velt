@@ -30,8 +30,8 @@ test("메뉴를 옮기거나 지출 적기 창을 열고 닫아도 로고와 메
   const scrollStates: boolean[] = [];
 
   const home = await positions();
-  // 로고 1개 + 주요 메뉴 4개(홈, 지출, 예산, 설정)
-  expect(home).toHaveLength(5);
+  // 로고 1개 + 주요 메뉴 5개(홈, 지출, 예산, 자산, 설정)
+  expect(home).toHaveLength(6);
   scrollStates.push(await scrolls());
 
   // 홈에서 지출 적기 창을 열고 닫아도 위치 그대로
@@ -61,6 +61,13 @@ test("메뉴를 옮기거나 지출 적기 창을 열고 닫아도 로고와 메
   await nav.getByRole("link", { name: "예산", exact: true }).click();
   await expect(page).toHaveURL("/budget");
   await expect(page.getByRole("button", { name: "이전 달" })).toBeVisible();
+  scrollStates.push(await scrolls());
+  expect(await positions()).toEqual(home);
+
+  // 자산 메뉴
+  await nav.getByRole("link", { name: "자산", exact: true }).click();
+  await expect(page).toHaveURL("/assets");
+  await expect(page.getByRole("heading", { name: "자산", exact: true })).toBeVisible();
   scrollStates.push(await scrolls());
   expect(await positions()).toEqual(home);
 
