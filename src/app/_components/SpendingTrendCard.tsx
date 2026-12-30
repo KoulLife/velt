@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type KeyboardEvent,
-  type PointerEvent,
-} from "react";
+import { useMemo, useRef, useState, type PointerEvent } from "react";
 import { formatWon } from "@/app/_components/budgetMessages";
+import { ChartDataTable } from "@/app/_components/ChartDataTable";
+import {
+  computeZeroBasedAxis,
+  formatAxisTick,
+  handleSliderKeyDown,
+  pickTickIndices,
+  useContainerWidth,
+} from "@/app/_components/lineChartUtils";
 import type { BudgetMonth } from "@/shared/budget";
 import type { SpendingTrend } from "@/shared/expense";
 import styles from "./SpendingTrendCard.module.css";
@@ -62,57 +63,6 @@ function formatKoreanMonthDay(iso: string): string {
   return `${m}월 ${d}일`;
 }
 
-function computeNiceAxis(maxVal: number): { yMax: number; ticks: number[]; step: number } {
-  if (maxVal <= 0) {
-    return { yMax: 30_000, ticks: [0, 10_000, 20_000, 30_000], step: 10_000 };
-  }
-  const rawStep = maxVal / 3;
-  const mag = 10 ** Math.floor(Math.log10(rawStep));
-  const norm = rawStep / mag;
-  let mult = 10;
-  if (norm <= 1) mult = 1;
-  else if (norm <= 2) mult = 2;
-  else if (norm <= 2.5 && mag >= 10) mult = 2.5;
-  else if (norm <= 5) mult = 5;
-
-  const step = Math.max(1, Math.round(mult * mag));
-  return {
-    yMax: step * 3,
-    ticks: [0, step, step * 2, step * 3],
-    step,
-  };
-}
-
-function formatAxisTick(value: number, yMax: number): string {
-  if (value === 0) return "0";
-  if (yMax >= 1_000_000_000_000) {
-    const jo = value / 1_000_000_000_000;
-    return `${jo.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}조`;
-  }
-  if (yMax >= 100_000_000) {
-    const eok = value / 100_000_000;
-    return `${eok.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}억`;
-  }
-  if (yMax >= 10_000) {
-    const man = value / 10_000;
-    return `${man.toLocaleString("ko-KR", { maximumFractionDigits: 1 })}만`;
-  }
-  return `${value.toLocaleString("ko-KR")}원`;
-}
-
-function pickDateTickIndices(chartDays: number, maxLabels: number): number[] {
-  if (chartDays <= 1) return [0];
-  if (chartDays <= maxLabels) {
-    return Array.from({ length: chartDays }, (_, i) => i);
-  }
-  const result: number[] = [];
-  for (let k = 0; k < maxLabels; k++) {
-    const idx = Math.round((k * (chartDays - 1)) / (maxLabels - 1));
-    if (result[result.length - 1] !== idx) result.push(idx);
-  }
-  return result;
-}
-
 export function SpendingTrendCard({
   trend,
   period,
@@ -121,28 +71,13 @@ export function SpendingTrendCard({
 }: SpendingTrendCardProps) {
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const [chartWidth, setChartWidth] = useState<number>(320);
-
-  useEffect(() => {
-    const el = wrapRef.current;
-    if (!el) return;
-    const update = () => {
-      const w = Math.floor(el.getBoundingClientRect().width);
-      if (w > 0) setChartWidth(w);
-    };
-    update();
-    if (typeof ResizeObserver === "undefined") return;
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const chartWidth = useContainerWidth(wrapRef, 320);
 
   const currentSpent = trend.current[trend.current.length - 1] ?? 0;
   const hasCurrent = currentSpent > 0;
   const prev = trend.previous;
   const hasAnyData = hasCurrent || prev !== null;
 
-  // 가로축은 이번 달 첫날~마지막 날로 고정
   const currentPeriodDays = useMemo(
     () => diffDaysInclusive(period.start, period.end),
     [period.start, period.end],
@@ -160,12 +95,12 @@ export function SpendingTrendCard({
   const [selectedIndex, setSelectedIndex] = useState<number>(todayIndex);
   const activeIndex = Math.min(Math.max(0, selectedIndex), maxSelectableIndex);
 
-  // 세로축 최댓값은 실제로 그려지는 값 기준
   let maxVal = 0;
   for (const v of trend.current) if (v > maxVal) maxVal = v;
   for (const v of plottedPrev) if (v > maxVal) maxVal = v;
-  const axis = computeNiceAxis(maxVal);
+  const axis = computeZeroBasedAxis(maxVal);
   const tickLabels = axis.ticks.map((t) => formatAxisTick(t, axis.yMax));
+
   const maxTickChars = Math.max(...tickLabels.map((l) => l.length), 2);
   const plotLeft = Math.min(82, Math.max(42, maxTickChars * 8 + 14));
   const plotRight = Math.max(plotLeft + 40, chartWidth - PLOT_RIGHT_PAD);
@@ -190,7 +125,7 @@ export function SpendingTrendCard({
 
   const maxXLabels = chartWidth < 340 ? 4 : 5;
   const xTickIndices = useMemo(
-    () => pickDateTickIndices(chartDays, maxXLabels),
+    () => pickTickIndices(chartDays, maxXLabels),
     [chartDays, maxXLabels],
   );
 
@@ -209,22 +144,6 @@ export function SpendingTrendCard({
   function handlePointerLeave(event: PointerEvent<SVGSVGElement>) {
     if (event.pointerType === "mouse") {
       setSelectedIndex(todayIndex);
-    }
-  }
-
-  function handleKeyDown(event: KeyboardEvent<SVGSVGElement>) {
-    if (event.key === "ArrowLeft" || event.key === "ArrowDown") {
-      event.preventDefault();
-      setSelectedIndex((idx) => Math.max(0, idx - 1));
-    } else if (event.key === "ArrowRight" || event.key === "ArrowUp") {
-      event.preventDefault();
-      setSelectedIndex((idx) => Math.min(maxSelectableIndex, idx + 1));
-    } else if (event.key === "Home") {
-      event.preventDefault();
-      setSelectedIndex(0);
-    } else if (event.key === "End") {
-      event.preventDefault();
-      setSelectedIndex(maxSelectableIndex);
     }
   }
 
@@ -257,6 +176,18 @@ export function SpendingTrendCard({
     return "지난달 이맘때와 똑같이 썼어요";
   }, [prev]);
 
+  const tableHeaders = prev ? ["날짜", "이번 달", "지난달 날짜", "지난달"] : ["날짜", "이번 달"];
+  const tableRows = Array.from({ length: tableRowsCount }, (_, idx) => {
+    const curDate = idx < chartDays ? formatMonthDay(addDaysIso(period.start, idx)) : "—";
+    const curVal = idx < trend.current.length ? formatWon(trend.current[idx] ?? 0) : "—";
+    if (!prev) return [curDate, curVal];
+    const prevDate =
+      idx < prev.cumulative.length ? formatMonthDay(addDaysIso(prev.period.start, idx)) : "—";
+    const prevVal =
+      idx < prev.cumulative.length ? formatWon(prev.cumulative[idx] ?? 0) : "—";
+    return [curDate, curVal, prevDate, prevVal];
+  });
+
   return (
     <section
       className={`${styles.card} ${className ?? ""}`}
@@ -286,7 +217,6 @@ export function SpendingTrendCard({
             </div>
           )}
 
-          {/* 두 선의 이름표 항상 표시 */}
           <div className={styles.legend} aria-label="그래프 범례">
             <span className={styles.legendItem}>
               <span className={styles.legendLineSolid} aria-hidden="true" />
@@ -300,7 +230,6 @@ export function SpendingTrendCard({
             )}
           </div>
 
-          {/* 선택한 날짜의 금액 설명 (aria-live 미사용 — slider aria-valuetext로 낭독) */}
           <div className={styles.readout}>
             {selectedCurVal !== undefined && (
               <span className={styles.readoutItem}>
@@ -320,7 +249,6 @@ export function SpendingTrendCard({
             )}
           </div>
 
-          {/* 실제 폭에 맞춘 인라인 SVG (1:1 픽셀, 높이 고정, 등장 애니메이션 없음) */}
           <div ref={wrapRef} className={styles.chartWrap} style={{ height: `${SVG_HEIGHT}px` }}>
             <svg
               ref={svgRef}
@@ -338,9 +266,8 @@ export function SpendingTrendCard({
               onPointerMove={updateFromPointer}
               onPointerDown={updateFromPointer}
               onPointerLeave={handlePointerLeave}
-              onKeyDown={handleKeyDown}
+              onKeyDown={(e) => handleSliderKeyDown(e, 0, maxSelectableIndex, setSelectedIndex)}
             >
-              {/* Y-axis grid lines & labels */}
               {axis.ticks.map((tick, idx) => {
                 const y = yAt(tick);
                 return (
@@ -365,7 +292,6 @@ export function SpendingTrendCard({
                 );
               })}
 
-              {/* X-axis current-month dates only */}
               {xTickIndices.map((idx) => (
                 <text
                   key={idx}
@@ -380,7 +306,6 @@ export function SpendingTrendCard({
                 </text>
               ))}
 
-              {/* Active vertical guide line */}
               <line
                 x1={xAt(activeIndex)}
                 y1={PLOT_TOP}
@@ -391,7 +316,6 @@ export function SpendingTrendCard({
                 strokeDasharray="3 3"
               />
 
-              {/* Previous month dashed line (plotted up to current month length) */}
               {plottedPrev.length >= 2 && (
                 <polyline
                   fill="none"
@@ -412,7 +336,6 @@ export function SpendingTrendCard({
                 />
               )}
 
-              {/* Current month solid line */}
               {trend.current.length >= 2 && (
                 <polyline
                   fill="none"
@@ -424,7 +347,6 @@ export function SpendingTrendCard({
                 />
               )}
 
-              {/* Active point on previous month */}
               {selectedPrevVal !== undefined && (
                 <circle
                   cx={xAt(activeIndex)}
@@ -436,7 +358,6 @@ export function SpendingTrendCard({
                 />
               )}
 
-              {/* Today dot (always visible, even on day 1) */}
               <circle
                 cx={xAt(todayIndex)}
                 cy={yAt(currentSpent)}
@@ -446,7 +367,6 @@ export function SpendingTrendCard({
                 strokeWidth="2"
               />
 
-              {/* Active point on current month (if different from today) */}
               {selectedCurVal !== undefined && activeIndex !== todayIndex && (
                 <circle
                   cx={xAt(activeIndex)}
@@ -473,7 +393,6 @@ export function SpendingTrendCard({
             </div>
           )}
 
-          {/* 항목별로 달라진 점 */}
           {prev && prev.categories.length > 0 && (
             <div className={styles.changesSection}>
               <h3 className={styles.changesTitle}>항목별로 달라진 점</h3>
@@ -497,47 +416,7 @@ export function SpendingTrendCard({
             </div>
           )}
 
-          {/* 표로 보기 (지난달이 더 길어도 전체 일수 포함) */}
-          <details className={styles.tableDetails}>
-            <summary className={styles.tableSummary}>표로 보기</summary>
-            <div className={styles.tableWrap}>
-              <table className={styles.table}>
-                <thead>
-                  <tr>
-                    <th scope="col">날짜</th>
-                    <th scope="col">이번 달</th>
-                    {prev && <th scope="col">지난달 날짜</th>}
-                    {prev && <th scope="col">지난달</th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {Array.from({ length: tableRowsCount }, (_, idx) => {
-                    const curDate =
-                      idx < chartDays ? formatMonthDay(addDaysIso(period.start, idx)) : "—";
-                    const curVal =
-                      idx < trend.current.length ? formatWon(trend.current[idx] ?? 0) : "—";
-                    const prevDate =
-                      prev && idx < prev.cumulative.length
-                        ? formatMonthDay(addDaysIso(prev.period.start, idx))
-                        : "—";
-                    const prevVal =
-                      prev && idx < prev.cumulative.length
-                        ? formatWon(prev.cumulative[idx] ?? 0)
-                        : "—";
-
-                    return (
-                      <tr key={idx}>
-                        <td>{curDate}</td>
-                        <td>{curVal}</td>
-                        {prev && <td>{prevDate}</td>}
-                        {prev && <td>{prevVal}</td>}
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </details>
+          <ChartDataTable headers={tableHeaders} rows={tableRows} />
         </>
       )}
     </section>

@@ -84,12 +84,13 @@
   }
 
   .nav {
-    gap: var(--space-1);
+    gap: 2px;
   }
 
   .navLink {
-    padding: var(--space-2) 10px;
+    padding: var(--space-2) var(--space-2);
     font-size: var(--text-body2-size);
+    min-height: 36px;
   }
 
   .main {

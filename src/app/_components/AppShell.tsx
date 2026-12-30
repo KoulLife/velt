@@ -4,7 +4,7 @@ import { BrandMark } from "./BrandMark";
 import styles from "./AppShell.module.css";
 
 export interface AppShellProps {
-  activePath: "/" | "/expenses" | "/budget" | "/settings";
+  activePath: "/" | "/expenses" | "/budget" | "/assets" | "/settings";
   children: ReactNode;
 }
 
@@ -38,6 +38,13 @@ export function AppShell({ activePath, children }: AppShellProps) {
               aria-current={activePath === "/budget" ? "page" : undefined}
             >
               예산
+            </Link>
+            <Link
+              href="/assets"
+              className={`${styles.navLink} ${activePath === "/assets" ? styles.navLinkActive : ""}`}
+              aria-current={activePath === "/assets" ? "page" : undefined}
+            >
+              자산
             </Link>
             <Link
               href="/settings"

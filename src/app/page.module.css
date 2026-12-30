@@ -303,6 +303,18 @@
   color: var(--text-tertiary);
 }
 
+.netWorthChange {
+  margin: 0;
+  font-size: var(--text-body2-size);
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.netWorthPositive {
+  color: var(--positive);
+}
+
 .recentList {
   list-style: none;
   margin: 0;
@@ -415,8 +427,12 @@
     order: 5;
   }
 
-  .areaRecent {
+  .areaNetWorth {
     order: 6;
+  }
+
+  .areaRecent {
+    order: 7;
   }
 }
 

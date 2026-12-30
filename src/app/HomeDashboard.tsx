@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Alert } from "@/app/_components/Alert";
+import { formatSignedWon } from "@/app/_components/assetMessages";
 import {
   formatMonthLabel,
   formatPeriodLabel,
@@ -12,6 +13,7 @@ import { Button } from "@/app/_components/Button";
 import { ExpenseDialog } from "@/app/_components/ExpenseDialog";
 import { formatExpenseDate } from "@/app/_components/expenseMessages";
 import { SpendingTrendCard } from "@/app/_components/SpendingTrendCard";
+import type { AssetSummary } from "@/shared/asset";
 import type { CategoryUsage, Expense, HomeView } from "@/shared/expense";
 import styles from "./page.module.css";
 
@@ -25,7 +27,13 @@ function isCategoryOver(cat: CategoryUsage): boolean {
   return cat.remaining < 0;
 }
 
-export function HomeDashboard({ data }: { data: HomeView }) {
+export function HomeDashboard({
+  data,
+  assetSummary,
+}: {
+  data: HomeView;
+  assetSummary: AssetSummary;
+}) {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
 
@@ -327,7 +335,45 @@ export function HomeDashboard({ data }: { data: HomeView }) {
             </section>
           )}
 
-          {/* 5. 최근 지출 5건 (PC 오른쪽 열, 모바일 맨 아래) */}
+          {/* 5. 순자산 요약 카드 (휴대폰에서 최근 지출 앞) */}
+          <section
+            className={`${styles.card} ${styles.areaNetWorth}`}
+            aria-labelledby="home-networth-title"
+          >
+            <div className={styles.cardHeader}>
+              <h2 id="home-networth-title" className={styles.cardTitle}>
+                순자산
+              </h2>
+              <Link href="/assets" className={styles.textLink}>
+                {assetSummary.netWorth === null ? "자산 적기" : "자세히 보기"}
+              </Link>
+            </div>
+
+            {assetSummary.netWorth === null ? (
+              <p className={styles.emptyText}>
+                자산을 적으면 순자산과 지난달 말보다 달라진 금액을 한눈에 볼 수 있어요.
+              </p>
+            ) : (
+              <>
+                <p className={styles.unallocAmount}>{formatWon(assetSummary.netWorth)}</p>
+                {assetSummary.change && (
+                  <p
+                    className={`${styles.netWorthChange} ${
+                      assetSummary.change.total > 0 ? styles.netWorthPositive : ""
+                    }`}
+                  >
+                    {assetSummary.change.total > 0
+                      ? `지난달 말보다 ${formatSignedWon(assetSummary.change.total)} 늘었어요`
+                      : assetSummary.change.total < 0
+                        ? `지난달 말보다 ${formatSignedWon(assetSummary.change.total)} 줄었어요`
+                        : "지난달 말과 같아요"}
+                  </p>
+                )}
+              </>
+            )}
+          </section>
+
+          {/* 6. 최근 지출 5건 (PC 오른쪽 열, 모바일 맨 아래) */}
           <section
             className={`${styles.card} ${styles.areaRecent}`}
             aria-labelledby="home-recent-title"
