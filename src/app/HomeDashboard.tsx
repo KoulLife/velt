@@ -11,6 +11,7 @@ import {
 import { Button } from "@/app/_components/Button";
 import { ExpenseDialog } from "@/app/_components/ExpenseDialog";
 import { formatExpenseDate } from "@/app/_components/expenseMessages";
+import { SpendingTrendCard } from "@/app/_components/SpendingTrendCard";
 import type { CategoryUsage, Expense, HomeView } from "@/shared/expense";
 import styles from "./page.module.css";
 
@@ -188,46 +189,13 @@ export function HomeDashboard({ data }: { data: HomeView }) {
           </div>
         )}
 
-          {/* 5. 최근 지출 5건 (PC 왼쪽 열, 모바일 맨 아래) */}
-          <section
-            className={`${styles.card} ${styles.areaRecent}`}
-            aria-labelledby="home-recent-title"
-          >
-            <div className={styles.cardHeader}>
-              <h2 id="home-recent-title" className={styles.cardTitle}>
-                최근 지출
-              </h2>
-              <Link href="/expenses" className={styles.textLink}>
-                전체 내역
-              </Link>
-            </div>
-
-            {data.recent.length === 0 ? (
-              <p className={styles.emptyText}>아직 이번 달에 적은 지출이 없어요.</p>
-            ) : (
-              <ul className={styles.recentList}>
-                {data.recent.map((item) => (
-                  <li key={item.id} className={styles.recentItem}>
-                    <button
-                      type="button"
-                      className={styles.recentBtn}
-                      onClick={() => openEdit(item)}
-                    >
-                      <span className={styles.recentLeft}>
-                        <span className={styles.recentTitle}>
-                          {item.memo || item.category.name}
-                        </span>
-                        <span className={styles.recentMeta}>
-                          {item.category.name} · {formatExpenseDate(item.date)}
-                        </span>
-                      </span>
-                      <span className={styles.recentAmount}>{formatWon(item.amount)}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          {/* 3. 쓴 돈의 흐름 (PC 왼쪽 열, 모바일 항목별 사용량 다음) */}
+          <SpendingTrendCard
+            trend={data.trend}
+            period={data.period}
+            previousMonth={data.previousMonth}
+            className={styles.areaTrend}
+          />
         </div>
 
         <div className={styles.rightCol}>
@@ -358,6 +326,47 @@ export function HomeDashboard({ data }: { data: HomeView }) {
               </p>
             </section>
           )}
+
+          {/* 5. 최근 지출 5건 (PC 오른쪽 열, 모바일 맨 아래) */}
+          <section
+            className={`${styles.card} ${styles.areaRecent}`}
+            aria-labelledby="home-recent-title"
+          >
+            <div className={styles.cardHeader}>
+              <h2 id="home-recent-title" className={styles.cardTitle}>
+                최근 지출
+              </h2>
+              <Link href="/expenses" className={styles.textLink}>
+                전체 내역
+              </Link>
+            </div>
+
+            {data.recent.length === 0 ? (
+              <p className={styles.emptyText}>아직 이번 달에 적은 지출이 없어요.</p>
+            ) : (
+              <ul className={styles.recentList}>
+                {data.recent.map((item) => (
+                  <li key={item.id} className={styles.recentItem}>
+                    <button
+                      type="button"
+                      className={styles.recentBtn}
+                      onClick={() => openEdit(item)}
+                    >
+                      <span className={styles.recentLeft}>
+                        <span className={styles.recentTitle}>
+                          {item.memo || item.category.name}
+                        </span>
+                        <span className={styles.recentMeta}>
+                          {item.category.name} · {formatExpenseDate(item.date)}
+                        </span>
+                      </span>
+                      <span className={styles.recentAmount}>{formatWon(item.amount)}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </div>
       </div>
 
