@@ -14,10 +14,9 @@ import {
   type HomeView,
   type MonthInfo,
 } from "@/shared/expense";
-import { summarizeUsage } from "@/shared/expense-calc";
+import { countDays, samePointDate, summarizeTrend, summarizeUsage } from "@/shared/expense-calc";
 
 const RECENT_COUNT = 5;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 type Period = MonthInfo["period"];
 
@@ -29,12 +28,26 @@ export function loadHomeView(
   return readOnly(database, async (tx) => {
     const budget = await readBudgetView(tx, userId, undefined, now);
     const today = seoulToday(now);
-    const usage = summarizeUsage(budget.categories, await readSpent(tx, userId, budget.period));
-    const daysLeft = (Date.parse(budget.period.end) - Date.parse(today)) / DAY_MS + 1;
+    const { start, end } = budget.period;
+    const spent = await readSpent(tx, userId, budget.period);
+    const usage = summarizeUsage(budget.categories, spent);
+    const daysLeft = countDays(today, end);
+
+    const previousPeriod = periodOf(await readSavedMonths(tx, userId), budget.previousMonth);
+    const previousPoint = samePointDate(start, today, previousPeriod);
 
     return {
       ...monthInfo(budget, today),
       usage,
+      trend: summarizeTrend(
+        { start, today, daily: await readDaily(tx, userId, budget.period), spent },
+        {
+          month: budget.previousMonth,
+          period: previousPeriod,
+          daily: await readDaily(tx, userId, previousPeriod),
+          spent: await readSpent(tx, userId, { start: previousPeriod.start, end: previousPoint }),
+        },
+      ),
       unallocated: summarize(budget).unallocated,
       daysLeft,
       dailyAvailable: usage.remaining < 0 ? null : Math.floor(usage.remaining / daysLeft),
@@ -112,8 +125,18 @@ async function readSpent(tx: Transaction, userId: string, period: Period) {
     .groupBy(category.id, category.name)
     .orderBy(desc(total), asc(category.name));
 
-  // 합계는 bigint보다 클 수 있어 문자열로 옵니다. 범위를 넘으면 summarizeUsage가 오류를 냅니다.
+  // 합계는 bigint보다 클 수 있어 문자열로 옵니다. 범위를 넘으면 합치는 쪽에서 오류를 냅니다.
   return rows.map(({ id, name, amount }) => ({ id, name, amount: Number(amount) }));
+}
+
+/** 날짜별로 쓴 돈. 지출이 있는 날만 돌려줍니다. */
+async function readDaily(tx: Transaction, userId: string, period: Period) {
+  const rows = await tx
+    .select({ date: expense.spentOn, amount: sql<string>`sum(${expense.amount})` })
+    .from(expense)
+    .where(inPeriod(userId, period))
+    .groupBy(expense.spentOn);
+  return rows.map(({ date, amount }) => ({ date, amount: Number(amount) }));
 }
 
 function readExpenses(
