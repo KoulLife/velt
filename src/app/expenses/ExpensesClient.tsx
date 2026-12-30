@@ -236,6 +236,7 @@ export function ExpensesClient({ data }: { data: ExpensesView }) {
         today={data.today}
         categoryOptions={data.categoryOptions}
         expense={editingExpense}
+        pastPeriod={!editingExpense && data.month < data.currentMonth ? data.period : null}
       />
     </div>
   );
