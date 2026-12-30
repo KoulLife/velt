@@ -125,7 +125,7 @@
    - 순자산 추이 선 그래프: `--chart-primary` 단일 색. 축이 0이 아닌 값에서 시작할 때는 증가폭이 과장되지 않도록 선 아래 영역을 채우지 않고 선만 그립니다.
    - 항목별 지출 막대: 예산 내 항목은 모두 `--chart-primary` 단일 색을 쓰고, 초과 항목만 `--chart-danger`(주황빛 빨강) + 경고 아이콘 + 초과 문구 + 예산 한도 점선으로 구분합니다.
    - 원금과 불어난 돈: 넣은 돈은 차분한 `--chart-principal`, 불어난 돈은 `--chart-gain`에 빗금 패턴을 더해 색각 이상·흑백 환경에서도 구분되게 합니다.
-4. **마우스·키보드 동등 지원**: 모든 데이터 점과 막대에 `tabindex="0"`, `role="button"`, `aria-label`을 부여해 마우스 호버·클릭뿐 아니라 `Tab`과 방향키(`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`)로도 정확한 금액을 확인할 수 있게 합니다. 선택 값은 `aria-live="polite"` 요약 영역에 표시합니다.
+4. **마우스·키보드 동등 지원**: 모든 데이터 점과 막대에 `tabindex="0"`, `role="button"`, `aria-label`을 부여해 마우스 호버·클릭뿐 아니라 `Tab`과 방향키(`ArrowLeft`/`ArrowRight`/`ArrowUp`/`ArrowDown`)로도 정확한 금액을 확인할 수 있게 합니다. 선택 값은 `aria-live="polite"` 요약 영역에 표시합니다. 날짜가 많은 선 그래프는 날마다 `Tab`을 누르지 않도록 그래프 전체를 `role="slider"` 하나로 만들고, 고른 날짜와 금액을 `aria-valuetext`로 읽어 줍니다. 이때는 두 번 읽지 않도록 `aria-live`를 쓰지 않습니다.
 
 ---
 

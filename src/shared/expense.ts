@@ -57,8 +57,40 @@ export type MonthInfo = {
 
 export type CategoryOption = { id: string | null; name: string };
 
+/** 하루에 하나씩, 그날까지 쓴 돈을 모두 더한 금액. 첫 값이 기간의 첫날입니다. */
+export type CumulativeSpending = number[];
+
+export type CategoryChange = {
+  id: string;
+  name: string;
+  current: number;
+  /** 지난달 같은 시점까지 쓴 돈 */
+  previous: number;
+  /** `current - previous`. 양수면 이번 달에 더 썼습니다. */
+  difference: number;
+};
+
+export type SpendingTrend = {
+  /** 첫날부터 오늘까지. 마지막 값은 `UsageSummary.spentTotal`과 같습니다. */
+  current: CumulativeSpending;
+  /** 지난달 기간에 지출이 없으면 `null` */
+  previous: {
+    month: BudgetMonth;
+    period: { start: string; end: string };
+    /** 지난달 첫날부터 마지막 날까지 */
+    cumulative: CumulativeSpending;
+    /** 같은 날째까지 쓴 돈. 지난달이 더 짧으면 마지막 날까지 */
+    samePoint: number;
+    /** 이번 달에서 `samePoint`를 뺀 금액. 양수면 더 썼습니다. */
+    difference: number;
+    /** 차이가 큰 순서로 최대 5개 */
+    categories: CategoryChange[];
+  } | null;
+};
+
 export type HomeView = MonthInfo & {
   usage: UsageSummary;
+  trend: SpendingTrend;
   /** 아직 배정하지 않은 돈 */
   unallocated: number;
   /** 오늘을 포함한 남은 날 수 */

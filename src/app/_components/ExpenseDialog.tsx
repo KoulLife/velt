@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createExpense, deleteExpense, updateExpense } from "@/app/_expense/client";
 import { Alert } from "@/app/_components/Alert";
+import { formatPeriodLabel } from "@/app/_components/budgetMessages";
 import { Button } from "@/app/_components/Button";
 import {
   EXPENSE_ERROR_MESSAGES,
@@ -31,6 +32,8 @@ export interface ExpenseDialogProps {
   categoryOptions: CategoryOption[];
   /** 수정 모드일 때 기존 지출, 새로 적을 때는 null */
   expense?: Expense | null;
+  /** 지난 기간 내역에서 새 지출을 적을 때 해당 기간 */
+  pastPeriod?: { start: string; end: string } | null;
 }
 
 /** 기본 항목은 처음 저장할 때 `id`가 생기므로, 고른 항목이 풀리지 않게 이름으로 구분합니다. */
@@ -52,6 +55,7 @@ function ExpenseDialogInner({
   today,
   categoryOptions,
   expense = null,
+  pastPeriod = null,
 }: ExpenseDialogProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -59,6 +63,10 @@ function ExpenseDialogInner({
   const draftIdRef = useRef<string>(expense ? expense.id : generateExpenseId());
   const hadUnavailableCreateRef = useRef<boolean>(false);
   const needsRefreshOnCloseRef = useRef<boolean>(false);
+
+  const isPastCreate = !expense && pastPeriod !== null;
+  const dateMin = isPastCreate ? pastPeriod.start : MIN_EXPENSE_DATE;
+  const dateMax = isPastCreate ? pastPeriod.end : today;
 
   const mergedOptions = useMemo<CategoryOption[]>(() => {
     if (!expense) return categoryOptions;
@@ -74,7 +82,7 @@ function ExpenseDialogInner({
 
   const [amount, setAmount] = useState<number>(expense ? expense.amount : 0);
   const [selectedCatKey, setSelectedCatKey] = useState<string>(defaultCatKey);
-  const [date, setDate] = useState<string>(expense ? expense.date : today);
+  const [date, setDate] = useState<string>(expense ? expense.date : isPastCreate ? "" : today);
   const [memo, setMemo] = useState<string>(expense ? expense.memo : "");
   const [submitting, setSubmitting] = useState(false);
   const [errorCode, setErrorCode] = useState<ExpenseErrorCode | null>(null);
@@ -117,8 +125,8 @@ function ExpenseDialogInner({
         memo.trim() !== expense.memo
       );
     }
-    return amount > 0 || memo.trim().length > 0 || selectedCatKey !== "";
-  }, [expense, amount, selectedCatKey, date, memo]);
+    return amount > 0 || memo.trim().length > 0 || selectedCatKey !== "" || (isPastCreate && date !== "");
+  }, [expense, amount, selectedCatKey, date, memo, isPastCreate]);
 
   function finishClose() {
     if (needsRefreshOnCloseRef.current) {
@@ -159,6 +167,12 @@ function ExpenseDialogInner({
       dialogRef.current
         ?.querySelector<HTMLInputElement>('input[name="expense-category"]')
         ?.focus();
+      return;
+    }
+
+    if (isPastCreate && (!date || date < pastPeriod.start || date > pastPeriod.end)) {
+      setErrorMessage("이 기간 안의 날짜를 골라 주세요.");
+      dialogRef.current?.querySelector<HTMLInputElement>("#expense-date")?.focus();
       return;
     }
 
@@ -389,8 +403,8 @@ function ExpenseDialogInner({
                 id="expense-date"
                 type="date"
                 className={styles.dateInput}
-                min={MIN_EXPENSE_DATE}
-                max={today}
+                min={dateMin}
+                max={dateMax}
                 value={date}
                 onChange={(e) => {
                   setDate(e.target.value);
@@ -398,33 +412,40 @@ function ExpenseDialogInner({
                 }}
                 disabled={submitting}
               />
-              <button
-                type="button"
-                className={`${styles.quickDateBtn} ${
-                  date === today ? styles.quickDateBtnActive : ""
-                }`}
-                onClick={() => {
-                  setDate(today);
-                  clearError();
-                }}
-                disabled={submitting}
-              >
-                오늘
-              </button>
-              <button
-                type="button"
-                className={`${styles.quickDateBtn} ${
-                  date === yesterday ? styles.quickDateBtnActive : ""
-                }`}
-                onClick={() => {
-                  setDate(yesterday);
-                  clearError();
-                }}
-                disabled={submitting}
-              >
-                어제
-              </button>
+              {!isPastCreate && (
+                <>
+                  <button
+                    type="button"
+                    className={`${styles.quickDateBtn} ${
+                      date === today ? styles.quickDateBtnActive : ""
+                    }`}
+                    onClick={() => {
+                      setDate(today);
+                      clearError();
+                    }}
+                    disabled={submitting}
+                  >
+                    오늘
+                  </button>
+                  <button
+                    type="button"
+                    className={`${styles.quickDateBtn} ${
+                      date === yesterday ? styles.quickDateBtnActive : ""
+                    }`}
+                    onClick={() => {
+                      setDate(yesterday);
+                      clearError();
+                    }}
+                    disabled={submitting}
+                  >
+                    어제
+                  </button>
+                </>
+              )}
             </div>
+            {isPastCreate && (
+              <p className={styles.hint}>{formatPeriodLabel(pastPeriod)} 안에서 골라 주세요.</p>
+            )}
           </div>
 
           {/* 4. 내용 */}

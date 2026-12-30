@@ -386,6 +386,7 @@
   .grid {
     display: flex;
     flex-direction: column;
+    align-items: stretch;
     gap: var(--space-5);
   }
 
@@ -406,12 +407,16 @@
     order: 3;
   }
 
-  .areaUnalloc {
+  .areaTrend {
     order: 4;
   }
 
-  .areaRecent {
+  .areaUnalloc {
     order: 5;
+  }
+
+  .areaRecent {
+    order: 6;
   }
 }
 
